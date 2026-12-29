@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffeef3">
+<title>하루 in 도쿄</title>
+<meta name="description" content="언어 교류 SNS에서 2년 동안 알고 지낸 교토의 스무 살 하루와 도쿄에서 한 달을 보내는 크랙 작품 소개 사이트입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="하루 in 도쿄">
+<meta property="og:description" content="화면 너머로 2년을 알고 지낸 하루와 도쿄에서 처음 만나 한 달을 보냅니다.">
+<meta property="og:image" content="https://moooncang.github.io/haru/assets/img/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%23ff5c93%27/%3E%3Cg fill=%27%23fff%27%3E%3Cellipse cx=%2716%27 cy=%279%27 rx=%273.2%27 ry=%275%27/%3E%3Cellipse cx=%2716%27 cy=%279%27 rx=%273.2%27 ry=%275%27 transform=%27rotate(72 16 16)%27/%3E%3Cellipse cx=%2716%27 cy=%279%27 rx=%273.2%27 ry=%275%27 transform=%27rotate(144 16 16)%27/%3E%3Cellipse cx=%2716%27 cy=%279%27 rx=%273.2%27 ry=%275%27 transform=%27rotate(216 16 16)%27/%3E%3Cellipse cx=%2716%27 cy=%279%27 rx=%273.2%27 ry=%275%27 transform=%27rotate(288 16 16)%27/%3E%3C/g%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.4%27 fill=%27%23ffd54a%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Dela+Gothic+One&family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Yomogi&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=1">
+<link rel="preload" as="image" href="assets/img/h/1.webp">
+</head>
+<body class="locked">
+<!-- 글과 그림은 assets/data.js에서 읽어 assets/site.js가 채운다. 이 파일은 뼈대만 둔다.
+     css·js·data를 고쳐 올릴 때는 이 파일의 ?v= 값을 바꿔야 방문자에게 옛 파일이 남지 않는다 -->
+
+<!-- 입장: 코토바코 채팅 → 도착 전광판 → 도착 로비 문이 열린다 -->
+<div id="gate">
+  <div class="door l" aria-hidden="true"><b>到</b><em>ARRI</em></div>
+  <div class="door r" aria-hidden="true"><b>着</b><em>VALS</em></div>
+  <div class="mid">
+  <div class="app">
+    <div class="bar">
+      <span class="logo"><i></i><b data-t="앱.일문"></b></span>
+      <span class="who"><img alt=""><span><b data-t="입장.이름"></b><small data-t="입장.상태"></small></span></span>
+    </div>
+    <div class="log" aria-live="polite"></div>
+    <button id="enter" type="button" autofocus><span data-t="입장.단추"></span><i aria-hidden="true"></i></button>
+  </div>
+  <p class="hint" data-t="입장.안내"></p>
+  </div>
+  <div class="board" aria-hidden="true"></div>
+  <div id="flash" aria-hidden="true"></div>
+  <button class="snd" type="button" aria-label="소리 끄기" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path class="au" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="mu" d="m16 9 5 6m0-6-5 6"/></svg>
+  </button>
+  <button id="skip" type="button">건너뛰기</button>
+</div>
+
+<canvas id="petals" aria-hidden="true"></canvas>
+<div id="rail" aria-hidden="true"><i></i><b></b></div>
+<div id="cursor" aria-hidden="true"></div>
+<div id="pings" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+
+<header id="nav">
+  <a class="logo" href="#top"><i></i><span data-t="제목"></span></a>
+  <nav></nav>
+  <button class="snd" type="button" aria-label="소리 끄기" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path class="au" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="mu" d="m16 9 5 6m0-6-5 6"/></svg>
+  </button>
+  <a class="go" data-crack data-t="플레이"></a>
+</header>
+
+<main id="top">
+  <!-- 메인: 역 이름판과 노선. 하루가 도쿄의 역을 하나씩 지난다 -->
+  <section id="hero">
+    <div class="kv" aria-hidden="true"></div>
+    <div class="veil" aria-hidden="true"></div>
+    <p class="tate" aria-hidden="true" data-t="메인.세로글"></p>
+    <div class="headline">
+      <p class="over"><i></i><span data-t="메인.딱지"></span></p>
+      <h1 id="title"></h1>
+      <p class="lead" data-t="한줄"></p>
+      <div class="btns">
+        <a class="go" data-crack><span data-t="플레이"></span><i aria-hidden="true">→</i></a>
+        <a class="sub" href="#about" data-t="메인.둘째단추"></a>
+      </div>
+    </div>
+    <div class="dock"><div class="say" aria-live="polite"></div><div class="eki"></div></div>
+    <div class="mark" aria-hidden="true"></div>
+    <ol class="line" aria-label="역 고르기"></ol>
+  </section>
+
+  <div class="tape" aria-hidden="true"><div></div></div>
+
+  <!-- 소개 -->
+  <section id="about" class="sec">
+    <div class="ghost" data-par="-1" aria-hidden="true"></div>
+    <div class="wrap two">
+      <div>
+        <header class="head">
+          <p class="kick"><b>01</b><span data-t="구역.소개.일문"></span></p>
+          <h2 class="split" data-t="구역.소개.제목"></h2>
+        </header>
+        <div class="letter rv">
+          <div class="body"></div>
+          <div class="hanko" aria-hidden="true"></div>
+        </div>
+        <ul class="nums"></ul>
+      </div>
+      <div class="pile" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- 하루 프로필 -->
+  <section id="haru" class="sec blush">
+    <div class="ghost" data-par="1" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="head">
+        <p class="kick"><b>02</b><span data-t="구역.하루.일문"></span></p>
+        <h2 class="split" data-t="구역.하루.제목"></h2>
+        <p class="note" data-t="구역.하루.안내"></p>
+      </header>
+      <div class="prof">
+        <article class="card rv">
+          <div class="top"><span class="ring"><img alt=""></span>
+            <div><b class="nm"></b><small class="hd"></small><p class="meta"></p></div>
+          </div>
+          <p class="bio"></p>
+          <ul class="lang"></ul>
+          <dl></dl>
+          <ul class="tags"></ul>
+        </article>
+        <div class="mood rv">
+          <div class="stage"><img alt=""><p class="line2"></p></div>
+          <div class="chips" role="group" aria-label="표정 고르기"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="air" aria-hidden="true"><div></div></div>
+
+  <!-- 코토바코 채팅 -->
+  <section id="talk" class="sec night">
+    <div class="ghost" data-par="-1" aria-hidden="true"></div>
+    <div class="floaters" aria-hidden="true"></div>
+    <div class="wrap two">
+      <header class="head">
+        <p class="kick"><b>03</b><span data-t="구역.채팅.일문"></span></p>
+        <h2 class="split" data-t="구역.채팅.제목"></h2>
+        <p class="note" data-t="구역.채팅.안내"></p>
+        <div class="acts"></div>
+      </header>
+      <div class="phone rv">
+        <div class="notch"></div>
+        <div class="top"><span class="av"><img alt=""></span><div><b></b><small></small></div>
+          <button class="tr" type="button" aria-pressed="true"><span>訳</span><i></i></button></div>
+        <div class="chat" aria-live="polite"></div>
+        <div class="input"><span data-t="채팅.입력칸"></span><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 도쿄 100곳 -->
+  <section id="tokyo" class="sec">
+    <div class="ghost" data-par="1" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="head">
+        <p class="kick"><b>04</b><span data-t="구역.도쿄.일문"></span></p>
+        <h2 class="split" data-t="구역.도쿄.제목"></h2>
+        <p class="note" data-t="구역.도쿄.안내"></p>
+      </header>
+      <div class="atlas">
+        <div class="map rv"></div>
+        <div class="side">
+          <div class="areahead"></div>
+          <div class="names" aria-hidden="true"><div></div></div>
+          <div class="cards"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 같이 보낸 순간 -->
+  <section id="moments" class="sec blush">
+    <div class="ghost" data-par="-1" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="head">
+        <p class="kick"><b>05</b><span data-t="구역.순간.일문"></span></p>
+        <h2 class="split" data-t="구역.순간.제목"></h2>
+        <p class="note" data-t="구역.순간.안내"></p>
+      </header>
+    </div>
+    <div class="reel"><div class="track"></div></div>
+    <div class="reel rev"><div class="track"></div></div>
+  </section>
+
+  <!-- 하루의 수첩 -->
+  <section id="note" class="sec">
+    <div class="ghost" data-par="1" aria-hidden="true"></div>
+    <div class="wrap two">
+      <header class="head">
+        <p class="kick"><b>06</b><span data-t="구역.수첩.일문"></span></p>
+        <h2 class="split" data-t="구역.수첩.제목"></h2>
+        <p class="note" data-t="구역.수첩.안내"></p>
+        <p class="note small" data-t="구역.수첩.덧붙임"></p>
+      </header>
+      <div class="book">
+        <div class="page"></div>
+        <div class="cover"><span></span><b></b><em></em></div>
+        <div class="peek" aria-hidden="true"><img alt=""><p></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 플레이 안내 -->
+  <section id="play" class="sec night">
+    <div class="ghost" data-par="-1" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="head">
+        <p class="kick"><b>07</b><span data-t="구역.플레이.일문"></span></p>
+        <h2 class="split" data-t="구역.플레이.제목"></h2>
+        <p class="note" data-t="구역.플레이.안내"></p>
+      </header>
+      <div class="day">
+        <div class="track2"><i></i><img class="walker" alt=""></div>
+        <ol></ol>
+      </div>
+      <div class="how">
+        <div class="info rv"><p class="cap"></p><pre></pre></div>
+        <ul class="feat"></ul>
+      </div>
+      <div class="cta">
+        <img class="buddy" alt="">
+        <div class="bub"></div>
+        <a class="big" data-crack><span data-t="플레이"></span>
+          <svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="circ" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#circ" textLength="496">ハル in 東京 ✿ PLAY ON CRACK ✿ 東京でひと月 ✿</textPath></text></svg></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="jp" data-t="바닥.일문"></p>
+  <p>「하루 in 도쿄」 · 문창놈 · <span data-t="바닥.글"></span></p>
+</footer>
+
+<!-- 크게 보기 -->
+<div id="viewer" hidden>
+  <button class="x" type="button" aria-label="닫기">✕</button>
+  <button class="pv" type="button" aria-label="이전">‹</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button class="nx" type="button" aria-label="다음">›</button>
+</div>
+
+<script src="assets/data.js?v=1"></script>
+<script src="assets/site.js?v=1"></script>
+</body>
+</html>
