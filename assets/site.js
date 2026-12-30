@@ -32,32 +32,106 @@
   const chars = (e, text) => { let i = 0; e.innerHTML = text.split(" ").map(w => `<span class="w">${[...w].map(c => `<span style="--i:${i++}">${c}</span>`).join("")}</span>`).join(" "); };
   $$(".split").forEach(e => chars(e, e.textContent));
 
-  /* ── 소리: 파일 없이 만들어 낸다. 처음 누르기 전에는 나지 않는다 ── */
+  /* ── 효과음: 파일 없이 만들어 낸다. 유리 종 · 마림바 · 물방울 · 종이 소리에 잔향을 입힌다. 처음 누르기 전에는 나지 않는다 ── */
   const SFX = (() => {
-    let ac, on = true, ok = false; try { on = localStorage.getItem("haru-snd") !== "0"; } catch {}
-    const tone = (f, t0, d, type = "sine", g = .1, f2) => { const t = ac.currentTime + t0, o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + d + .05); };
-    const noise = (t0, d, g = .07, hp = 2000) => { const t = ac.currentTime + t0, n = Math.ceil(ac.sampleRate * d), buf = ac.createBuffer(1, n, ac.sampleRate), a = buf.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = buf; f.type = "highpass"; f.frequency.value = hp; v.gain.value = g; s.connect(f).connect(v).connect(ac.destination); s.start(t); };
-    const play = fn => () => { if (!on || !ok || !ac || document.hidden) return; try { fn(); } catch {} };
+    let ac, out, wet, hiss, on = true, ok = false, n = 0; try { on = localStorage.getItem("haru-snd") !== "0"; } catch {}
+    const P = [1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093], UP = [0, 2, 3, 4, 5, 4, 3, 2];   // 도 레 미 솔 라 도. 5음 음계라 어느 음이 나도 어울린다
+    const boot = () => {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 3; cp.connect(ac.destination);
+      out = ac.createGain(); out.gain.value = 1.5; out.connect(cp);
+      const len = ac.sampleRate * 1.9 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);   // 잔향: 잦아드는 잡음으로 만든 울림
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len) ** 3.4; }
+      const cv = ac.createConvolver(), lp = ac.createBiquadFilter(); cv.buffer = ir; lp.type = "lowpass"; lp.frequency.value = 6000;
+      wet = ac.createGain(); wet.gain.value = .3; wet.connect(cv).connect(lp).connect(cp);
+      hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const h = hiss.getChannelData(0); for (let k = 0; k < h.length; k++) h[k] = Math.random() * 2 - 1;
+    };
+    const bus = (g, rv) => { const v = ac.createGain(); v.gain.value = g; v.connect(out); if (rv) { const s = ac.createGain(); s.gain.value = rv; v.connect(s).connect(wet); } return v; };
+    const part = (dst, f, t, d, lv, f2) => { const o = ac.createOscillator(), p = ac.createGain(); o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d * .7); p.gain.setValueAtTime(.0001, t); p.gain.exponentialRampToValueAtTime(lv, t + .005); p.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(p).connect(dst); o.start(t); o.stop(t + d + .05); };
+    /* 유리 종: 바탕음에 금속성 배음 둘 */
+    const bell = (f, t0 = 0, d = .9, g = .1, rv = 1) => { const t = ac.currentTime + t0, v = bus(g, rv); part(v, f, t, d, 1); part(v, f * 2.76, t, d * .42, .26); part(v, f * 5.4, t, d * .2, .1); };
+    /* 마림바: 짧고 동그란 소리 */
+    const mallet = (f, t0 = 0, d = .2, g = .1, rv = .5) => { const t = ac.currentTime + t0, v = bus(g, rv); part(v, f, t, d, 1); part(v, f * 4, t, d * .22, .16); };
+    /* 물방울: 음이 톡 미끄러진다 */
+    const drop = (f, f2, t0 = 0, d = .12, g = .1, rv = .4) => part(bus(g, rv), f, ac.currentTime + t0, d, 1, f2);
+    /* 바람 · 종이: 걸러 낸 잡음 */
+    const air = (t0, d, g, f, f2, q = 1, rv = .3) => { const t = ac.currentTime + t0, s = ac.createBufferSource(), bp = ac.createBiquadFilter(), p = ac.createGain(); s.buffer = hiss; s.loop = true; bp.type = "bandpass"; bp.Q.value = q; bp.frequency.setValueAtTime(f, t); bp.frequency.exponentialRampToValueAtTime(f2, t + d); p.gain.setValueAtTime(.0001, t); p.gain.exponentialRampToValueAtTime(1, t + d * .35); p.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(bp).connect(p).connect(bus(g, rv)); s.start(t, Math.random() * .5); s.stop(t + d + .05); };
+    const play = fn => () => { if (!on || !ok || document.hidden) return; try { if (ac.state === "suspended") ac.resume(); fn(); } catch (e) { console.warn("sfx", e); } };
     return {
       get on() { return on; },
       set(v) { on = v; try { localStorage.setItem("haru-snd", v ? "1" : "0"); } catch {} },
-      unlock() { if (ok) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); ok = true; } catch {} },
-      pop: play(() => tone(660, 0, .1, "sine", .09, 990)),
-      send: play(() => tone(520, 0, .13, "triangle", .08, 1040)),
-      flap: play(() => noise(0, .03, .05, 3200)),
-      tick: play(() => { noise(0, .02, .05, 2600); tone(880, 0, .05, "sine", .04); }),
-      key: play(() => noise(0, .014, .03, 4200)),
-      page: play(() => noise(0, .22, .05, 1400)),
-      stamp: play(() => { tone(150, 0, .17, "sine", .24, 52); noise(0, .06, .07, 900); }),
-      shutter: play(() => { noise(0, .025, .09, 2500); noise(.07, .04, .07, 1800); }),
-      chime: play(() => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(f, i * .25, 1.2, "sine", .1); tone(f * 2, i * .25, .6, "sine", .025); })),
+      unlock() { if (ok) return; try { boot(); ac.resume(); ok = true; } catch {} },
+      pop: play(() => { drop(560, 1120, 0, .1, .1); bell(P[4], .03, .45, .022); }),                                   // 말풍선 · 알림
+      send: play(() => { air(0, .2, .05, 900, 5200, .9); mallet(P[1], .02, .16, .07); mallet(P[3], .1, .3, .08); }),   // 보내기
+      tick: play(() => mallet(P[UP[n++ % UP.length]], 0, .2, .085)),                                                    // 고르기: 누를 때마다 한 음씩 오르내린다
+      station: play(() => { bell(P[2], 0, .7, .075); bell(P[0], .17, 1, .075); }),                                      // 역 바꾸기: 딩동
+      key: play(() => air(0, .03, .05, 3400, 2400, 2.5, 0)),                                                            // 타자
+      flap: play(() => air(0, .04, .08, 2400, 1100, 2, .1)),                                                            // 전광판
+      page: play(() => { air(0, .3, .13, 600, 3800, .8); air(.06, .2, .055, 2600, 6400, 1.2); }),                        // 종이 넘기기
+      stamp: play(() => { drop(170, 58, 0, .17, .18, .15); air(0, .05, .05, 1000, 500, 1); bell(P[2], .07, .7, .04); bell(P[4], .15, .9, .03); }),   // 도장
+      shutter: play(() => { air(0, .03, .12, 3600, 2200, 1.4, .1); air(.075, .05, .09, 2000, 1200, 1.4, .1); bell(P[5], .1, .5, .016); }),         // 사진
+      like: play(() => { bell(P[2], 0, .5, .07); bell(P[4], .09, .6, .07); bell(P[5], .18, .9, .06); }),                // 하트
+      chime: play(() => [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => bell(f, k * .2, 1.7, .11, 1.3))),            // 도착 안내 종
+      open: play(() => { air(0, 1.1, .06, 400, 5200, .6, .6); P.forEach((f, k) => bell(f, .08 + k * .055, .9, .035, 1.2)); bell(P[5] * 1.5, .46, 1.4, .03, 1.4); }),   // 문이 열린다
     };
   })();
   const sndBtns = $$(".snd");
   const sndShow = () => sndBtns.forEach(b => { b.setAttribute("aria-pressed", SFX.on); b.setAttribute("aria-label", SFX.on ? "소리 끄기" : "소리 켜기"); });
-  sndBtns.forEach(b => b.addEventListener("click", e => { e.stopPropagation(); SFX.unlock(); SFX.set(!SFX.on); sndShow(); SFX.pop(); }));
+  sndBtns.forEach(b => b.addEventListener("click", e => { e.stopPropagation(); SFX.unlock(); SFX.set(!SFX.on); sndShow(); SFX.pop(); BGM.master(SFX.on); }));
   sndShow();
   addEventListener("pointerdown", () => SFX.unlock(), { once: true });
+
+  /* ── 노래: 주제곡. 들어올 때 첫 곡이 나오고, 끝나면 다음 곡으로 넘어간다. 곡과 글은 data.js의 「노래」 ── */
+  const BGM = (() => {
+    const N = D.노래, L = N.곡, a = new Audio(), song = $("#song"), np = $("#nav .np"), VOL = .66, ms = navigator.mediaSession;
+    const IC = { pl: `<path class="i-pl" d="M8.2 5.3v13.4L19 12z"/><path class="i-pa" d="M7.4 5.5h3.3v13H7.4zm5.9 0h3.3v13h-3.3z"/>`, nx: `<path d="M6 5.6v12.8L15.4 12zM16.4 5.6h2.4v12.8h-2.4z"/>`, pv: `<path d="M18 5.6v12.8L8.6 12zM5.2 5.6h2.4v12.8H5.2z"/>` };
+    const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, two = k => String(k).padStart(2, "0");
+    const pic = (t, s = "") => `${D.그림경로}s/${t.그림}${s}.webp`, fmt = s => `${s / 60 | 0}:${two(s % 60 | 0)}`, eq = `<i class="eq"><i></i><i></i><i></i></i>`;
+    let i = 0, loaded = false, warm = false, held = false, fadeT;
+    a.preload = "none";
+    $(".art", song).innerHTML = L.map((t, k) => `<img ${k ? "data-src" : `loading="lazy" src`}="${pic(t)}" alt="" draggable="false">`).join("") + `<span class="live">${eq}<b></b></span><span class="pp">${svg(IC.pl)}</span>`;
+    $(".ctl", song).innerHTML = `<div class="ti"><b></b><small></small></div><div class="bt"><button class="pv" type="button" aria-label="이전 곡">${svg(IC.pv)}</button><button class="pl" type="button">${svg(IC.pl)}</button><button class="nx" type="button" aria-label="다음 곡">${svg(IC.nx)}</button></div><div class="bar"><span class="t0">0:00</span><div class="seek" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="t1"></span></div>`;
+    $(".tracks", song).innerHTML = L.map((t, k) => `<li><button type="button" data-i="${k}"><span class="no"><b>${two(k + 1)}</b>${eq}</span><img src="${pic(t, "s")}" alt="" loading="lazy"><span class="tx"><b>${t.일문}</b><small>${t.설명}</small></span><span class="len">${t.길이}</span></button></li>`).join("");
+    $(".by", song).textContent = N.덧붙임;
+    np.innerHTML = `<button class="np-t" type="button"><span class="disc"><img alt=""></span>${svg(IC.pl)}</button><a class="np-n" href="#song"><small>♪ ${D.구역.노래.일문}</small><b></b></a><button class="np-x" type="button" aria-label="다음 곡">${svg(IC.nx)}</button>`;
+    const imgs = $$(".art img", song), rows = $$(".tracks li", song), seek = $(".seek", song);
+    const paint = () => {
+      const t = L[i], on = !a.paused && !warm, lab = on ? "노래 멈추기" : "노래 재생";
+      document.body.classList.toggle("bgm", on); song.style.setProperty("--tone", t.색);
+      imgs.forEach((im, k) => { if (k === i && im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } im.classList.toggle("on", k === i); });
+      rows.forEach((r, k) => r.classList.toggle("on", k === i));
+      $(".ti b", song).textContent = t.일문; $(".ti small", song).textContent = `${t.읽기} · ${t.뜻}`;
+      $(".live b", song).textContent = `${two(i + 1)} / ${two(L.length)}`;
+      $(".t1", song).textContent = a.duration && isFinite(a.duration) ? fmt(a.duration) : t.길이;
+      $(".np-n b", np).textContent = t.일문; const th = $(".np-t img", np); if (th.dataset.k !== String(i)) { th.dataset.k = i; th.src = pic(t, "s"); }
+      [$(".art", song), $(".pl", song), $(".np-t", np)].forEach(b => b.setAttribute("aria-label", lab));
+      if (ms && window.MediaMetadata) try { ms.metadata = new MediaMetadata({ title: t.일문, artist: D.제목, artwork: [{ src: pic(t, "s"), sizes: "480x270", type: "image/webp" }] }); } catch {}
+    };
+    const time = () => { const d = a.duration, p = d && isFinite(d) ? a.currentTime / d : 0; seek.style.setProperty("--p", p); seek.setAttribute("aria-valuenow", Math.round(p * 100)); $(".t0", song).textContent = fmt(a.currentTime); };
+    const ramp = (to, dur) => { clearInterval(fadeT); const from = a.volume, t0 = performance.now(); fadeT = setInterval(() => { const p = clamp((performance.now() - t0) / dur); a.volume = clamp(from + (to - from) * p); if (p >= 1) clearInterval(fadeT); }, 50); };
+    const load = k => { i = (k + L.length) % L.length; a.src = N.경로 + L[i].파일; loaded = true; };
+    const go = () => { if (!loaded) load(i); warm = false; a.muted = false; if (!SFX.on) { SFX.set(true); sndShow(); } const p = a.play(); if (p) p.catch(() => {}); };
+    const pick = k => { clearInterval(fadeT); a.volume = VOL; load(k); paint(); time(); go(); };
+    const toggle = () => { if (a.paused || warm) { clearInterval(fadeT); a.volume = VOL; go(); } else a.pause(); };
+    ["play", "pause", "loadedmetadata"].forEach(ev => a.addEventListener(ev, paint));
+    a.addEventListener("timeupdate", time); a.addEventListener("ended", () => pick(i + 1));
+    a.addEventListener("error", () => { if (loaded && !warm) toast(N.오류); });
+    [$(".art", song), $(".pl", song), $(".np-t", np)].forEach(b => b.addEventListener("click", toggle));
+    [$(".nx", song), $(".np-x", np)].forEach(b => b.addEventListener("click", () => pick(i + 1)));
+    $(".pv", song).addEventListener("click", () => { if (a.currentTime > 4) { a.currentTime = 0; time(); } else pick(i - 1); });
+    $(".tracks", song).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = +b.dataset.i; k === i && loaded ? toggle() : pick(k); });
+    const seekTo = e => { const r = seek.getBoundingClientRect(); if (a.duration && isFinite(a.duration)) { a.currentTime = clamp((e.clientX - r.left) / r.width) * a.duration; time(); } };
+    seek.addEventListener("pointerdown", e => { seek.setPointerCapture(e.pointerId); seekTo(e); const up = () => { seek.removeEventListener("pointermove", seekTo); seek.removeEventListener("pointerup", up); }; seek.addEventListener("pointermove", seekTo); seek.addEventListener("pointerup", up); });
+    seek.addEventListener("keydown", e => { const d = { ArrowRight: 5, ArrowLeft: -5 }[e.key]; if (d && a.duration) { a.currentTime = clamp(a.currentTime + d, 0, a.duration); time(); } });
+    if (ms) try { ms.setActionHandler("play", toggle); ms.setActionHandler("pause", toggle); ms.setActionHandler("nexttrack", () => pick(i + 1)); ms.setActionHandler("previoustrack", () => pick(i - 1)); } catch {}
+    paint();
+    return {
+      /* 누르는 순간에 소리 없이 한 번 틀어 둔다. 그래야 문이 열릴 때 폰에서도 노래가 나온다 */
+      bless() { if (!SFX.on || loaded) return; load(0); warm = true; a.muted = true; const p = a.play(); if (p) p.then(() => { if (warm) a.pause(); }).catch(() => { warm = false; }); },
+      enter() { if (!warm) return; warm = false; a.muted = false; a.volume = 0; if (a.paused) { try { a.currentTime = 0; } catch {} const p = a.play(); if (p) p.catch(() => {}); } paint(); ramp(VOL, 2600); },
+      master(v) { if (!v) { held = !a.paused && !warm; warm = false; a.pause(); } else if (held) { held = false; go(); } },
+    };
+  })();
 
   /* ── 벚꽃잎: 화면 전체에 천천히 흩날린다 ── */
   const pc = $("#petals"), px = pc.getContext("2d"); let PW = 1, PH = 1, pd = 1, petals = [], wind = 0, petalRun = false;
@@ -105,7 +179,7 @@
     eki.innerHTML = `<p class="kana">${s.가나}</p><p class="nm">${s.일문}</p><p class="en">${s.영문}</p><p class="kr"><b>${s.한글}</b> · ${s.곳}</p><div class="band"><span>◀ ${prev.일문}</span><b>HT ${String(i + 1).padStart(2, "0")}</b><span>${next.일문} ▶</span></div>`;
     swap(eki); say.innerHTML = rich(s.말); swap(say);
     $("b", mark).textContent = s.날; swap(mark, "pop");
-    if (user) SFX.tick();
+    if (user) SFX.station();
   };
   line.addEventListener("animationend", e => { if (e.animationName === "prog") stage(si + 1); });
   stops.forEach((l, i) => $("button", l).addEventListener("click", () => stage(i, true)));
@@ -227,7 +301,7 @@
   $(".x", vw).addEventListener("click", closeViewer);
   vw.addEventListener("click", e => { if (e.target === vw) closeViewer(); });
   $(".pv", vw).addEventListener("click", () => vShow(vi - 1)); $(".nx", vw).addEventListener("click", () => vShow(vi + 1));
-  const vLike = () => { const h = el("span", "♥", "heart"); vfig.append(h); setTimeout(() => h.remove(), 900); SFX.pop(); };
+  const vLike = () => { const h = el("span", "♥", "heart"); vfig.append(h); setTimeout(() => h.remove(), 900); SFX.like(); };
   vfig.addEventListener("dblclick", vLike);
   vfig.addEventListener("touchend", () => { const n = Date.now(); if (n - vTap < 320) vLike(); vTap = n; });
   addEventListener("keydown", e => { if (vw.hidden) return; if (e.key === "Escape") closeViewer(); if (e.key === "ArrowLeft") vShow(vi - 1); if (e.key === "ArrowRight") vShow(vi + 1); });
@@ -329,11 +403,11 @@
     if (opened) return; opened = true; timers.forEach(clearTimeout);
     gate.classList.add("open"); $("#flash").classList.add("on"); document.body.classList.remove("locked"); document.body.classList.add("in");
     setTimeout(() => gate.remove(), 1500);
-    stage(0); gust(innerWidth / 2, innerHeight / 2, 46);
+    stage(0); gust(innerWidth / 2, innerHeight / 2, 46); SFX.open(); BGM.enter();
     if (!calm) setTimeout(() => { auto = true; stops[si].classList.add("run"); }, 2600);
   };
   const start = () => {
-    if (started) return; started = true; SFX.unlock();
+    if (started) return; started = true; SFX.unlock(); BGM.bless();
     if (calm) return open();
     log.append(el("div", `<p>${esc(G.보냄)}</p>`, "msg me")); SFX.send();
     timers.push(setTimeout(() => { gate.classList.add("fly"); flapRun(); }, 560));
@@ -341,7 +415,7 @@
     timers.push(setTimeout(open, 2500));
   };
   $("#enter").addEventListener("click", start);
-  $("#skip").addEventListener("click", () => { started = true; SFX.unlock(); open(); });
+  $("#skip").addEventListener("click", () => { started = true; SFX.unlock(); BGM.bless(); open(); });
   if (location.hash === "#skip" || /[?&]skip/.test(location.search)) { started = true; open(); }
   else (async () => { log.append(el("span", G.날짜, "chip")); await wait(450); await sayTo(log, G.글, () => !started); })();
 })();

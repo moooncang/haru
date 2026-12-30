@@ -226,7 +226,7 @@ body.in #title .mid2{animation:thunk .9s var(--out) .8s both}
 .line li.on button{background:var(--pink);transform:scale(1.15);box-shadow:inset 0 0 0 2.5px #fff,0 0 0 1.5px var(--pink),0 0 0 .45rem rgba(238,111,151,.2)}
 .line span{display:block;font-size:.7rem;font-weight:500;letter-spacing:.04em;white-space:nowrap;margin-left:-.45rem;opacity:.55;transition:opacity .3s,color .3s}
 .line li.on span{opacity:1;color:var(--deep);font-weight:700}
-.line .train{position:absolute;top:-.6rem;left:0;width:2.2rem;height:1.3rem;margin-left:-1.1rem;background:var(--train) center/contain no-repeat;opacity:0;z-index:2}
+.line .train{position:absolute;top:-.6rem;left:0;width:2.2rem;height:1.3rem;margin-left:-1.1rem;pointer-events:none;background:var(--train) center/contain no-repeat;opacity:0;z-index:2}
 .line li.on .train{opacity:1}
 .line li.on.run .train{animation:ride 6.5s linear forwards}
 @keyframes ride{to{left:100%}}
@@ -612,3 +612,88 @@ footer .jp{font-family:var(--min);font-weight:700;font-size:1.05rem;color:#fff;l
   *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
   #petals{display:none}
 }
+
+/* ── 3판: 노래. 메뉴 줄의 작은 재생기 ── */
+.i-pa{display:none}.bgm .i-pl{display:none}.bgm .i-pa{display:inline}
+#nav .np{display:flex;align-items:center;flex:none;height:2.4rem;padding:0 .28rem 0 .22rem;border-radius:99px;color:var(--ink);background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px var(--line)}
+.np-t{position:relative;flex:none;width:1.96rem;height:1.96rem;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#fff;background:var(--ink);transition:transform .35s var(--back)}
+.np-t:hover{transform:scale(1.08)}
+.np-t .disc{position:absolute;inset:0;animation:spin 10s linear infinite;animation-play-state:paused}
+.bgm .np-t .disc{animation-play-state:running}
+.np-t img{width:100%;height:100%;object-fit:cover;transform:scale(2.3);transform-origin:50% 16%;filter:brightness(.68) saturate(1.1)}
+.np-t svg,.np-x svg{position:relative;width:.95rem;height:.95rem;fill:currentColor}
+.np-n{display:grid;line-height:1.25;padding:0 .5rem 0 .55rem;max-width:11.5rem}
+.np-n small{font-family:var(--goth);font-weight:700;font-size:.54rem;letter-spacing:.2em;color:var(--deep)}
+.np-n b{font-family:var(--min);font-weight:800;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-x{flex:none;width:1.9rem;height:1.9rem;border-radius:50%;display:grid;place-items:center;transition:background .3s}
+.np-x:hover{background:rgba(43,35,51,.08)}
+
+/* ── 3판: 주제곡 구역. 곡을 틀면 그 곡의 색(--tone)이 구역에 번진다 ── */
+@property --tone{syntax:"<color>";inherits:true;initial-value:#2f7fe0}
+#song{--tone:#2f7fe0;transition:--tone 1.2s ease}
+#song::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(44% 50% at 30% 64%,color-mix(in srgb,var(--tone) 20%,transparent) 0,transparent 70%),radial-gradient(30% 36% at 90% 86%,color-mix(in srgb,var(--tone) 13%,transparent) 0,transparent 70%)}
+.juke{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(1.6rem,3.8vw,3.8rem);align-items:center}
+.deck,.list{position:relative;min-width:0}
+.art{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:1.5rem;overflow:hidden;isolation:isolate;background:#1d1830;box-shadow:var(--sh1),0 44px 80px -42px color-mix(in srgb,var(--tone) 70%,#402040);transition:transform .7s var(--out)}
+.art:hover{transform:translateY(-4px)}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.07);transition:opacity .9s var(--out),transform 1.8s var(--out)}
+.art img.on{opacity:1;transform:none}
+.art::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(20,14,34,0) 62%,rgba(20,14,34,.3));pointer-events:none}
+.live{position:absolute;z-index:2;left:1.05rem;top:1.05rem;display:inline-flex;align-items:center;gap:.7em;padding:.5em 1.05em .5em .9em;border-radius:99px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);font-family:var(--lat);font-weight:600;font-size:.95rem;letter-spacing:.08em;line-height:1;font-variant-numeric:lining-nums}
+.pp{position:absolute;z-index:2;left:50%;top:50%;width:5rem;height:5rem;margin:-2.5rem;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);box-shadow:0 18px 40px -14px rgba(0,0,0,.55),0 0 0 .6rem rgba(255,255,255,.22);transition:transform .45s var(--back),opacity .4s}
+.pp svg{width:1.9rem;height:1.9rem;fill:currentColor}
+.art:hover .pp{transform:scale(1.08)}
+.bgm .pp{opacity:0;transform:scale(.8)}
+@media (hover:hover){.bgm .art:hover .pp{opacity:1;transform:none}}
+.ctl{position:relative;z-index:3;margin:-2.3rem clamp(.7rem,2vw,1.5rem) 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem 1.2rem;padding:1.05rem 1.3rem .85rem 1.5rem;border-radius:1.35rem;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:var(--sh2),inset 0 0 0 1px rgba(255,255,255,.9)}
+.ti{min-width:0}
+.ti b{display:block;font-family:var(--min);font-weight:800;font-size:clamp(1.2rem,2vw,1.6rem);letter-spacing:.02em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti small{display:block;font-size:.8rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt{display:flex;align-items:center;gap:.3rem}
+.bt button{width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:background .3s,transform .35s var(--back)}
+.bt button:hover{background:rgba(43,35,51,.07)}
+.bt svg{width:1.2rem;height:1.2rem;fill:currentColor}
+.bt .pl{width:3.3rem;height:3.3rem;margin:0 .2rem;color:#fff;background:var(--tone);box-shadow:0 14px 26px -12px var(--tone),inset 0 1px 0 rgba(255,255,255,.35)}
+.bt .pl:hover{background:var(--tone);transform:scale(1.08)}
+.bt .pl svg{width:1.4rem;height:1.4rem}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:.9rem;font-family:var(--lat);font-weight:600;font-size:1rem;color:var(--sub);font-variant-numeric:lining-nums tabular-nums;line-height:1}
+.bar span{min-width:2.2em}.bar .t1{text-align:right}
+.seek{position:relative;flex:1;height:1.6rem;cursor:pointer;touch-action:none}
+.seek::before,.seek i{content:"";position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;border-radius:3px}
+.seek::before{right:0;background:var(--line)}
+.seek i{width:calc(var(--p,0)*100%);background:var(--tone)}
+.seek i::after{content:"";position:absolute;right:-.42rem;top:50%;width:.84rem;height:.84rem;margin-top:-.42rem;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--tone),0 4px 10px -2px rgba(0,0,0,.3);transition:transform .3s var(--back)}
+.seek:hover i::after{transform:scale(1.25)}
+.tracks{list-style:none;padding:0;display:grid;gap:.8rem;margin-top:1.9rem}
+.tracks button{width:100%;display:grid;grid-template-columns:2rem 6.4rem minmax(0,1fr) auto;align-items:center;gap:.9rem;text-align:left;padding:.62rem 1rem .62rem .75rem;border-radius:1.15rem;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px var(--line2);transition:background .35s,box-shadow .35s,transform .5s var(--back)}
+.tracks button:hover{transform:translateX(6px);background:rgba(255,255,255,.9)}
+.tracks li.on button{background:#fff;box-shadow:inset 0 0 0 1.5px var(--tone),var(--sh1)}
+.tracks .no{display:grid;place-items:center;font-family:var(--lat);font-style:italic;font-weight:600;font-size:1.4rem;line-height:1;color:var(--sub);font-variant-numeric:lining-nums}
+.tracks img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.6rem}
+.tracks .tx{min-width:0}
+.tracks .tx b{display:block;font-family:var(--min);font-weight:800;font-size:1.02rem;letter-spacing:.02em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tracks .tx small{display:block;font-size:.76rem;color:var(--sub);line-height:1.5}
+.tracks .len{font-family:var(--lat);font-weight:600;font-size:1rem;color:var(--sub);font-variant-numeric:lining-nums tabular-nums}
+.by{margin-top:1.2rem;padding-left:.2rem;font-size:.8rem;line-height:1.8;color:var(--sub)}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:.85rem}
+.eq i{width:3px;height:100%;border-radius:2px;background:var(--tone);transform-origin:50% 100%;transform:scaleY(.28)}
+.bgm .eq i{animation:eq .8s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.28s}.eq i:nth-child(3){animation-delay:-.55s}
+@keyframes eq{to{transform:scaleY(1)}}
+.tracks .eq{display:none}
+.tracks li.on .eq{display:inline-flex}.tracks li.on .no b{display:none}
+@media (max-width:1320px){.np-n,.np-x{display:none}#nav .np{padding:0 .22rem}}
+@media (max-width:900px){
+  #nav{gap:.55rem}#nav .np{margin-left:auto}#nav .snd{margin-left:0}
+  .juke{grid-template-columns:minmax(0,1fr);gap:0}
+  .list{display:contents}.list .head{order:1}.deck{order:2;margin-top:2rem}.tracks{order:3;margin-top:1.6rem}.by{order:4}
+  .art{border-radius:1.1rem}
+  .pp{width:3.8rem;height:3.8rem;margin:-1.9rem}.pp svg{width:1.5rem;height:1.5rem}
+  .live{left:.7rem;top:.7rem;font-size:.82rem}
+  .ctl{margin:-1.5rem .55rem 0;padding:.85rem .9rem .6rem 1.05rem;gap:.2rem .6rem}
+  .ti b{font-size:1.05rem}.ti small{font-size:.72rem}
+  .bt{gap:.1rem}.bt button{width:2.2rem;height:2.2rem}.bt .pl{width:2.9rem;height:2.9rem}
+  .tracks button{grid-template-columns:1.6rem 5rem minmax(0,1fr) auto;gap:.7rem;padding:.55rem .8rem .55rem .6rem}
+  .tracks .tx b{font-size:.95rem}
+}
+@media (min-width:901px) and (max-width:1180px){.tracks button{grid-template-columns:1.7rem 4.4rem minmax(0,1fr) auto;gap:.65rem;padding-right:.8rem}.tracks .tx b{font-size:.9rem}.tracks .tx small{font-size:.72rem}}
